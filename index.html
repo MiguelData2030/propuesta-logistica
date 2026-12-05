@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Propuesta logística · Mi Postre Favorito</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Propuesta y prototipo funcional de coordinación logística para domicilios en Bogotá y la Sabana, por Andrea Carolina Roa Hernández.">
+<meta property="og:title" content="Propuesta de coordinación logística · Andrea Roa">
+<meta property="og:description" content="Prototipo funcional: captura de pedidos, rutas optimizadas, app del domiciliario, avisos al cliente e indicadores.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍰</text></svg>">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#e84f8a;--pink-d:#c2306b;--pink-l:#fde3ee;--cream:#fff7f1;--choc:#4a2618;--choc-l:#7a4a35;--yellow:#ffe9a8;--ok:#1f9d6b;--warn:#d98200;--bad:#d23b3b;--line:#f1d5e0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Nunito,system-ui,Segoe UI,sans-serif;background:var(--cream);color:var(--choc);font-size:15px;line-height:1.45}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.1;margin:0 0 .4em}
+header{background:#fff;border-bottom:3px solid var(--pink-l);position:sticky;top:0;z-index:1000}
+.top{display:flex;align-items:center;gap:14px;padding:10px 20px;flex-wrap:wrap}
+.brand{font-family:"Baloo 2";font-weight:800;font-size:20px;color:var(--pink-d)}
+.brand small{display:block;font-family:Nunito;font-weight:600;font-size:11px;color:var(--choc-l)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+nav button{border:0;background:var(--pink-l);color:var(--pink-d);font:700 13px Nunito;padding:8px 13px;border-radius:999px;cursor:pointer}
+nav button.on{background:var(--pink);color:#fff}
+.btn{border:0;background:var(--pink);color:#fff;font:800 14px Nunito;padding:10px 16px;border-radius:12px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn:hover{background:var(--pink-d)}
+.btn.sec{background:#fff;color:var(--pink-d);border:2px solid var(--pink)}
+.btn.choc{background:var(--choc)}
+.btn.ok{background:var(--ok)}.btn.warn{background:var(--warn)}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:9px}
+main{max-width:1240px;margin:0 auto;padding:20px}
+.tab{display:none}.tab.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 2px 10px rgba(200,60,110,.06)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+label{display:block;font-weight:700;font-size:12px;margin:8px 0 3px;color:var(--choc-l)}
+input,select,textarea{width:100%;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;font:600 14px Nunito;color:var(--choc);background:#fff}
+textarea{resize:vertical}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--choc-l);padding:6px 8px;border-bottom:2px solid var(--pink-l)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.c-nuevo{background:var(--yellow);color:#7a5a00}.c-asignado{background:#e0ecff;color:#1d4fa8}.c-en_camino{background:#ffe2c7;color:#a55300}.c-entregado{background:#d6f3e6;color:#11694a}.c-novedad{background:#fbdcdc;color:#a12525}
+.muted{color:var(--choc-l);font-size:12px}
+.note{background:var(--yellow);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600}
+/* slides */
+.slide{background:#fff;border-radius:26px;border:1px solid var(--line);padding:38px 44px;margin-bottom:22px;position:relative;overflow:hidden;box-shadow:0 4px 18px rgba(200,60,110,.08)}
+.slide .n{position:absolute;right:22px;top:16px;font:800 13px Nunito;color:var(--pink)}
+.slide h2{font-size:32px;color:var(--pink-d)}
+.hero{background:linear-gradient(135deg,#ffd9e8,#fff0f6 55%,#ffe9a8);padding:60px 44px}
+.hero h1{font-size:50px;color:var(--choc);max-width:800px}
+.hero h1 em{font-style:normal;color:var(--pink-d)}
+.kick{display:inline-block;background:var(--yellow);padding:4px 14px;border-radius:999px;font-weight:800;font-size:13px;margin-bottom:14px}
+.req{border:2px solid var(--pink-l);border-radius:16px;padding:14px}
+.req b{display:block;color:var(--pink-d);font-size:15px}
+.req .how{font-size:13px;margin:6px 0 10px}
+.vs h3{font-size:20px}.vs ol{padding-left:20px;margin:0}.vs li{margin-bottom:7px}
+.vs .hoy{background:#f6efec;border-radius:16px;padding:18px}.vs .fut{background:var(--pink-l);border-radius:16px;padding:18px}
+.flow{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.flow .box{flex:1;min-width:130px;background:var(--pink-l);border-radius:14px;padding:12px;text-align:center;font-size:13px}
+.flow .box b{display:block;font-size:14px;color:var(--pink-d)}.flow .ico{font-size:28px}
+.flow .arr{align-self:center;font-size:22px;color:var(--pink);font-weight:800}
+.step{border-left:4px solid var(--pink);padding:4px 0 4px 14px;margin-bottom:12px}
+.step b{color:var(--pink-d)}
+/* phone */
+.phone{width:350px;max-width:100%;height:660px;border:10px solid var(--choc);border-radius:38px;background:#fff;overflow:hidden;display:flex;flex-direction:column;margin:0 auto;box-shadow:0 10px 30px rgba(74,38,24,.25)}
+.phone .bar{background:var(--pink);color:#fff;padding:12px 14px;font-weight:800}
+.phone .bar.wa{background:#075e54}
+.phone .body{flex:1;overflow:auto;padding:12px;background:#fff8fb}
+.phone .body.wa{background:#ece5dd}
+.bub{background:#fff;border-radius:0 10px 10px 10px;padding:8px 10px;margin-bottom:8px;max-width:88%;font-size:13px;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+.bub.me{background:#dcf8c6;margin-left:auto;border-radius:10px 0 10px 10px}
+.bub time{display:block;text-align:right;font-size:10px;color:#888}
+.stop{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;font-size:13px}
+.stop.cur{border-color:var(--pink);box-shadow:0 3px 10px rgba(232,79,138,.2)}
+.stop .seq{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--choc);color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:12px;margin-right:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.kpi b{font:800 34px "Baloo 2";color:var(--pink-d);display:block;line-height:1}
+.kpi span{font-size:12px;font-weight:700;color:var(--choc-l)}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0}
+.bar-row .lb{width:110px;text-align:right;font-weight:700}
+.bar-row .bg{flex:1;background:var(--pink-l);border-radius:6px;height:16px;overflow:hidden}
+.bar-row .fill{background:var(--pink);height:100%}
+.stars span{font-size:28px;cursor:pointer;color:#e6c9d4}.stars span.on{color:#f5a800}
+#map{height:520px;border-radius:16px;z-index:1}
+.track{display:flex;gap:4px;margin:10px 0}
+.track div{flex:1;text-align:center;font-size:11px;font-weight:800;padding:7px 2px;border-radius:8px;background:#f1e7e3;color:#a58f86}
+.track div.done{background:var(--ok);color:#fff}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--choc);color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;display:none;z-index:2000}
+.pin{background:#fff;border:3px solid;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font:800 12px Nunito}
+.rgrid{grid-template-columns:340px 1fr}
+@media(max-width:900px){.rgrid{grid-template-columns:1fr}}
+@media(max-width:700px){
+  header{position:static}.top{padding:8px 12px;gap:8px}
+  nav{margin:0;flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px}nav button{white-space:nowrap;flex:0 0 auto}
+  main{padding:12px}.slide{padding:22px 18px;border-radius:20px}.hero{padding:30px 18px}
+  .hero h1{font-size:30px}.slide h2{font-size:24px}.flow .arr{display:none}.flow .box{min-width:42%}
+  #map{height:380px}.kpi b{font-size:28px}.card{padding:14px}
+  body #notifs{left:8px;right:8px;width:auto;max-width:none;bottom:8px}
+}
+#notifs{position:fixed;right:16px;bottom:16px;z-index:2100;display:flex;flex-direction:column;gap:8px;width:320px;max-width:90vw}
+.ntf{background:#fff;border-left:5px solid #25d366;border-radius:12px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.2);font-size:12px;animation:nin .3s}
+.ntf b{display:block;color:#075e54}
+@keyframes nin{from{transform:translateX(40px);opacity:0}}
+.live{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);animation:pulse 1s infinite;margin-right:5px}
+@keyframes pulse{50%{opacity:.25}}
+.userchip{background:var(--pink-l);border-radius:999px;padding:5px 12px 5px 5px;font-size:12px;font-weight:800;display:flex;align-items:center;gap:7px}
+.userchip i{font-style:normal;background:var(--pink);color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+#clock{font-size:12px;font-weight:700;color:var(--choc-l)}
+@media print{header,#notifs,#toast{display:none}.tab{display:none!important}#t-propuesta{display:block!important}.slide{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div class="brand">Mi Postre Favorito · Logística<small>Prototipo de propuesta — datos simulados, no es un sistema oficial de la empresa</small></div>
+  <div id="clock"></div>
+  <nav id="nav">
+    <button data-tab="propuesta">Propuesta</button>
+    <button data-tab="pedidos">1 · Pedidos</button>
+    <button data-tab="rutas">2 · Rutas</button>
+    <button data-tab="driver">3 · App domiciliario</button>
+    <button data-tab="cliente">4 · Cliente</button>
+    <button data-tab="kpi">5 · Indicadores</button>
+  </nav>
+  <div class="userchip"><i>AR</i>Andrea Roa · Coordinación logística</div>
+  <button class="btn sm sec" onclick="resetDemo()">Reiniciar demo</button>
+</div></header>
+
+<main>
+<!-- ================= PROPUESTA ================= -->
+<section class="tab" id="t-propuesta">
+  <div class="slide hero">
+    <span class="kick">Propuesta para el cargo de Coordinador Logístico</span>
+    <h1>Cada postre a tiempo: <em>rutas más cortas, menos devoluciones</em> y clientes siempre informados.</h1>
+    <p style="font-size:18px;max-width:680px">Así organizaría los domicilios de Mi Postre Favorito en Bogotá y la Sabana, desde que entra el pedido por WhatsApp hasta que el cliente califica la entrega. No es solo una presentación: las pestañas de arriba son un prototipo que funciona.</p>
+    <p><b>Presentado por:</b> <span id="cand"></span></p>
+    <button class="btn" onclick="go('pedidos')">Ver el prototipo en acción →</button>
+  </div>
+
+  <div class="slide"><span class="n">01</span>
+    <h2>Lo que pide el cargo y cómo lo resuelvo</h2>
+    <div class="grid g3">
+      <div class="req"><b>Planificar y optimizar rutas de domicilios</b><div class="how">Un motor que agrupa los pedidos por sector y ordena las paradas para recorrer menos kilómetros, saliendo desde Mosquera.</div><button class="btn sm" onclick="go('rutas')">Ver rutas</button></div>
+      <div class="req"><b>Coordinar y supervisar domiciliarios</b><div class="how">Cada domiciliario recibe su ruta en el celular y reporta cada paso. El coordinador ve en el mapa dónde va cada uno.</div><button class="btn sm" onclick="go('driver')">Ver app</button></div>
+      <div class="req"><b>Estrategias para entregas rápidas y eficientes</b><div class="how">Zonas definidas, cortes de despacho, carga balanceada por domiciliario y comparación contra la forma manual.</div><button class="btn sm" onclick="go('rutas')">Ver comparación</button></div>
+      <div class="req"><b>Gestionar la comunicación con los clientes</b><div class="how">Mensajes estándar por WhatsApp en cada etapa: pedido recibido, programado, en camino y entregado.</div><button class="btn sm" onclick="go('cliente')">Ver mensajes</button></div>
+      <div class="req"><b>Seguimiento a pedidos y novedades</b><div class="how">Cada pedido tiene un estado visible. Las novedades se registran con motivo y se reprograman el mismo día.</div><button class="btn sm" onclick="go('pedidos')">Ver pedidos</button></div>
+      <div class="req"><b>Garantizar los tiempos de entrega</b><div class="how">Hora estimada por parada, medición de entregas a tiempo y calificación del cliente en un tablero diario.</div><button class="btn sm" onclick="go('kpi')">Ver indicadores</button></div>
+    </div>
+  </div>
+
+  <div class="slide vs"><span class="n">02</span>
+    <h2>Cómo imagino el proceso hoy y cómo lo proyecto</h2>
+    <div class="grid g2">
+      <div class="hoy"><h3>Hoy (mi hipótesis, por validar en el diagnóstico)</h3><ol>
+        <li>El pedido llega por chat de WhatsApp y se copia a mano en una lista o cuaderno.</li>
+        <li>Faltan datos (barrio, referencia, franja) y se descubre cuando el domiciliario ya salió.</li>
+        <li>Las rutas se arman de memoria o por orden de llegada.</li>
+        <li>El cliente escribe varias veces preguntando dónde va su pedido.</li>
+        <li>Las devoluciones se resuelven por llamada y no queda registro del motivo.</li>
+        <li>No hay cifras: no se sabe cuántas entregas llegan tarde ni por qué.</li></ol></div>
+      <div class="fut"><h3>Propuesto</h3><ol>
+        <li>El mensaje de WhatsApp se convierte en un pedido con formato único y datos obligatorios.</li>
+        <li>La dirección y la zona se validan antes de despachar.</li>
+        <li>Las rutas se calculan en segundos y se reparten de forma balanceada.</li>
+        <li>El cliente recibe avisos automáticos: programado, en camino, entregado.</li>
+        <li>Cada novedad queda con motivo y se reprograma desde el mismo tablero.</li>
+        <li>Indicadores diarios: a tiempo, novedades, kilómetros y calificación.</li></ol></div>
+    </div>
+  </div>
+
+  <div class="slide"><span class="n">03</span>
+    <h2>El ecosistema completo</h2>
+    <div class="flow">
+      <div class="box"><div class="ico">💬</div><b>Cliente</b>Pide por WhatsApp</div><div class="arr">→</div>
+      <div class="box"><div class="ico">📝</div><b>Captura</b>Pedido estandarizado</div><div class="arr">→</div>
+      <div class="box"><div class="ico">🗺️</div><b>Rutas</b>Agrupa y ordena paradas</div><div class="arr">→</div>
+      <div class="box"><div class="ico">🛵</div><b>Domiciliario</b>App con su ruta</div><div class="arr">→</div>
+      <div class="box"><div class="ico">🔔</div><b>Avisos</b>"Va en camino"</div><div class="arr">→</div>
+      <div class="box"><div class="ico">⭐</div><b>Calificación</b>Servicio y producto</div><div class="arr">→</div>
+      <div class="box"><div class="ico">📊</div><b>Tablero</b>Decisiones con datos</div>
+    </div>
+    <p class="muted" style="margin-top:14px">Todo alimenta una sola base de pedidos: lo que captura ventas es lo mismo que ve el domiciliario, el cliente y el tablero.</p>
+  </div>
+
+  <div class="slide"><span class="n">04</span>
+    <h2>Paso a paso: mis primeros 90 días</h2>
+    <div class="grid g2">
+      <div>
+        <div class="step"><b>Semanas 1 y 2 · Diagnóstico</b><br>Acompañar rutas reales, medir la línea base (entregas a tiempo, devoluciones, kilómetros) y listar los motivos de devolución.</div>
+        <div class="step"><b>Semanas 3 y 4 · Estandarizar</b><br>Formato único de pedido, zonas de entrega con tarifas y cortes de despacho, y plantillas de mensajes al cliente.</div>
+      </div>
+      <div>
+        <div class="step"><b>Mes 2 · Rutas y app del domiciliario</b><br>Enrutamiento diario, ruta en el celular de cada domiciliario, registro de entregas y novedades con evidencia.</div>
+        <div class="step"><b>Mes 3 · Automatizar y medir</b><br>Avisos automáticos por WhatsApp, calificación del cliente y tablero semanal con metas acordadas con gerencia.</div>
+      </div>
+    </div>
+    <div class="note">Las metas (por ejemplo, porcentaje de entregas a tiempo) las fijaría con la línea base real de la empresa, no con cifras inventadas.</div>
+  </div>
+
+  <div class="slide"><span class="n">05</span>
+    <h2>Con qué se construye y cuánto cuesta arrancar</h2>
+    <div class="grid g2">
+      <div class="req"><b>Fase 1 · Casi sin costo</b><div class="how">Una aplicación web como este prototipo, enlaces de WhatsApp con el mensaje ya escrito, navegación con Google Maps o Waze y una hoja de cálculo como base de datos. Sirve para validar el proceso con el equipo actual.</div></div>
+      <div class="req"><b>Fase 2 · Automatización</b><div class="how">API de WhatsApp Business para enviar los avisos sin intervención, distancias y tiempos reales por vías, ubicación en vivo del domiciliario e integración con el catálogo y los pagos.</div></div>
+    </div>
+    <p style="margin-top:16px"><button class="btn" onclick="go('pedidos')">Empezar el recorrido: capturar un pedido →</button> <button class="btn sec" onclick="window.print()">Imprimir / guardar propuesta en PDF</button></p>
+  </div>
+</section>
+
+<!-- ================= PEDIDOS ================= -->
+<section class="tab" id="t-pedidos">
+  <h2>1 · Captura de pedidos</h2>
+  <p class="muted">El pedido llega por WhatsApp como texto libre. Aquí se convierte en un pedido con formato único, listo para enrutar.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Pegar mensaje de WhatsApp</h3>
+      <textarea id="wmsg" rows="5" placeholder="Pega aquí el mensaje del cliente…"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn sec sm" onclick="ejemploMsg()">Usar mensaje de ejemplo</button><button class="btn sm" onclick="interpretar()">Interpretar mensaje →</button></div>
+      <hr style="border:0;border-top:1px dashed var(--line);margin:14px 0">
+      <h3>Pedido</h3>
+      <div class="row"><div><label>Cliente</label><input id="f-nom"></div><div><label>Celular</label><input id="f-tel" inputmode="numeric"></div></div>
+      <div class="row"><div><label>Dirección</label><input id="f-dir"></div><div><label>Zona</label><select id="f-zona"></select></div></div>
+      <label>Productos (catálogo de ejemplo)</label><div id="f-prods" class="grid g2" style="gap:6px"></div>
+      <div class="row"><div><label>Pago</label><select id="f-pago"><option>Transferencia</option><option>Efectivo</option></select></div><div><label>Referencia / notas</label><input id="f-nota" placeholder="Torre, apto, portería…"></div></div>
+      <p><button class="btn" onclick="crearPedido()">Guardar pedido y confirmar al cliente</button></p>
+    </div>
+    <div class="card" style="overflow:auto">
+      <div class="row"><h3 style="flex:2">Pedidos del día</h3><button class="btn sm choc" onclick="pedidoEntrante()">📲 Simular pedido entrante</button><select id="filtro" onchange="rPedidos()"><option value="">Todos</option><option value="nuevo">Nuevos</option><option value="asignado">Programados</option><option value="en_camino">En camino</option><option value="entregado">Entregados</option><option value="novedad">Novedades</option></select></div>
+      <table><thead><tr><th>#</th><th>Cliente</th><th>Zona</th><th>Total</th><th>Estado</th><th>Llega</th><th></th></tr></thead><tbody id="tb-ped"></tbody></table>
+      <p><button class="btn choc" onclick="go('rutas')">Siguiente: armar las rutas →</button></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RUTAS ================= -->
+<section class="tab" id="t-rutas">
+  <h2>2 · Enrutamiento y supervisión</h2>
+  <p class="muted">Agrupa los pedidos por sector desde Mosquera, ordena las paradas de cada domiciliario yendo siempre al cliente más cercano, elimina cruces y devoluciones, y calcula la hora estimada de llegada.</p>
+  <div class="grid rgrid">
+    <div>
+      <div class="card">
+        <h3>Domiciliarios disponibles</h3><div id="drv-chk"></div>
+        <p><button class="btn" style="width:100%" onclick="optimizar()">Optimizar rutas</button></p>
+        <div class="row"><button class="btn choc" style="flex:3" id="btn-live" onclick="toggleLive()"></button><select id="vel" title="Velocidad de la simulación"><option value="150">Normal</option><option value="400">Rápida</option></select></div>
+        <p class="muted">En vivo: las motos recorren su ruta en el mapa, avisan al cliente y registran cada entrega.</p>
+        <div id="stats"></div>
+      </div>
+      <div class="card" style="margin-top:14px;max-height:420px;overflow:auto"><h3>Rutas</h3><div id="rutas-list"></div></div>
+    </div>
+    <div class="card"><div id="map"></div><p class="muted" id="map-note"></p>
+      <button class="btn choc" onclick="go('driver')">Siguiente: app del domiciliario →</button></div>
+  </div>
+</section>
+
+<!-- ================= DRIVER ================= -->
+<section class="tab" id="t-driver">
+  <h2>3 · App del domiciliario</h2>
+  <p class="muted">Lo que ve cada domiciliario en su celular. Cada botón actualiza el tablero del coordinador y le avisa al cliente.</p>
+  <div class="grid g2">
+    <div><div class="phone"><div class="bar" id="drv-bar"></div><div class="body" id="drv-body"></div></div></div>
+    <div class="card"><h3>Lo que ve el coordinador en vivo</h3><div id="feed"></div>
+      <p><button class="btn choc" onclick="go('cliente')">Siguiente: lo que recibe el cliente →</button></p></div>
+  </div>
+</section>
+
+<!-- ================= CLIENTE ================= -->
+<section class="tab" id="t-cliente">
+  <h2>4 · Experiencia del cliente</h2>
+  <div class="row" style="max-width:520px;margin-bottom:12px"><label style="flex:0 0 auto;margin:0">Pedido:</label><select id="cli-sel" onchange="ui.cliente=+this.value;rCliente()"></select></div>
+  <div class="grid g2">
+    <div><div class="phone"><div class="bar wa">💬 Mi Postre Favorito</div><div class="body wa" id="chat"></div></div></div>
+    <div>
+      <div class="card" id="track"></div>
+      <div class="card" style="margin-top:14px" id="rate"></div>
+      <div class="card" style="margin-top:14px"><h3>Probarlo en un WhatsApp real</h3>
+        <p class="muted">Escribe tu propio número y se abre WhatsApp con el último mensaje ya redactado. Así funcionaría la fase 1, sin costo.</p>
+        <div class="row"><input id="wa-num" placeholder="Celular, ej. 3001234567" inputmode="numeric"><button class="btn ok" onclick="abrirWa()">Abrir WhatsApp</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= KPI ================= -->
+<section class="tab" id="t-kpi">
+  <div class="row"><h2 style="flex:3">5 · Indicadores del día</h2><button class="btn" onclick="simularDia()">Simular el día completo</button></div>
+  <p class="muted">Se calcula con lo que pasa en las otras pestañas. "Simular el día completo" entrega todos los pedidos pendientes con resultados aleatorios para ver el tablero lleno.</p>
+  <div class="grid g4" id="kpis"></div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Pedidos por zona</h3><div id="k-zona"></div></div>
+    <div class="card" style="overflow:auto"><h3>Desempeño por domiciliario</h3><table><thead><tr><th>Domiciliario</th><th>Entregas</th><th>A tiempo</th><th>Novedades</th><th>Calificación</th></tr></thead><tbody id="k-drv"></tbody></table></div>
+    <div class="card"><h3>Motivos de novedad</h3><div id="k-nov"></div></div>
+    <div class="card"><h3>Lo que dicen los clientes</h3><div id="k-com"></div></div>
+  </div>
+</section>
+</main>
+<div id="toast"></div><div id="notifs"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ====== CONFIGURACIÓN: cambia aquí tu nombre ======
+const CANDIDATO = 'Andrea Carolina Roa Hernández';
+// ==================================================
+const BASE={lat:4.7059,lng:-74.2302};
+const ZONAS={'Mosquera':[4.7085,-74.2260],'Funza':[4.7164,-74.2120],'Madrid':[4.7325,-74.2642],'Facatativá':[4.8140,-74.3550],'Fontibón':[4.6730,-74.1460],'Kennedy':[4.6280,-74.1530],'Bosa':[4.6170,-74.1900],'Soacha':[4.5790,-74.2170],'Engativá':[4.7060,-74.1100],'Suba':[4.7410,-74.0840],'Teusaquillo':[4.6410,-74.0870],'Chapinero':[4.6490,-74.0630],'Usaquén':[4.7030,-74.0310],'Puente Aranda':[4.6130,-74.1070],'Cota':[4.8090,-74.0980],'Chía':[4.8610,-74.0330],'Cajicá':[4.9180,-74.0260]};
+const PRODS=[{id:'tl',n:'Tres leches',k:'tres leches',p:9000},{id:'ml',n:'Milo',k:'milo',p:9500},{id:'or',n:'Oreo',k:'oreo',p:9500},{id:'mr',n:'Maracuyá',k:'maracuya',p:9000},{id:'fc',n:'Fresas con crema',k:'fresas',p:10000},{id:'cj',n:'Caja x6 surtida',k:'caja',p:50000}];
+const MOTIVOS=['Cliente ausente','Dirección incorrecta o incompleta','Cliente no contesta','Producto dañado en el trayecto','Pedido equivocado'];
+const EST={nuevo:'Nuevo',asignado:'Programado',en_camino:'En camino',entregado:'Entregado',novedad:'Novedad'};
+const KEY='mpf_demo_v3',VEL=22,SERV=6,TOL=10;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+Math.round(n).toLocaleString('es-CO');
+const hora=t=>t?new Date(t).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):'—';
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const ui={tab:'propuesta',driver:1,cliente:null,panel:null};
+let S,map,layer,QUIET=false,LIVE=false;const RT={};let MK={};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+
+function seed(){
+  const raw=[['Laura G.','Cra 3 # 4-21','Mosquera',{tl:2,or:1},'Transferencia'],['Camilo R.','Cll 15 # 9-40','Funza',{cj:1},'Efectivo'],['Diana P.','Cll 7 # 5-18','Madrid',{ml:3},'Transferencia'],['Felipe S.','Cra 100 # 22-15','Fontibón',{fc:2,mr:2},'Transferencia'],['Natalia V.','Cll 38 Sur # 78-20','Kennedy',{cj:1,tl:1},'Efectivo'],['Jorge L.','Cll 72 # 95-10','Engativá',{or:4},'Transferencia'],['Paula M.','Cra 92 # 147-30','Suba',{cj:2},'Transferencia'],['Andrés T.','Cll 53 # 13-27','Chapinero',{ml:2,fc:1},'Transferencia'],['Sofía C.','Cra 7 # 127-48','Usaquén',{tl:3},'Efectivo'],['Valentina H.','Av. Pradilla # 5-31','Chía',{cj:1},'Transferencia'],['Mateo B.','Cll 65 Sur # 80-12','Bosa',{mr:2,or:2},'Efectivo'],['Carolina D.','Cra 24 # 45-60','Teusaquillo',{fc:3},'Transferencia'],['Sebastián A.','Cll 13 # 6-50','Soacha',{tl:2,ml:2},'Efectivo'],['Isabela F.','Cra 5 # 12-08','Cota',{cj:1,or:1},'Transferencia'],['Daniel Q.','Cra 2 # 3-45','Cajicá',{ml:2},'Transferencia'],['Mariana O.','Cll 10 # 2-33','Funza',{fc:2},'Efectivo']];
+  S={next:1001,orders:[],drivers:[{id:1,n:'Carlos R.',c:'#e84f8a',on:true},{id:2,n:'Andrea M.',c:'#2f7de1',on:true},{id:3,n:'Julián P.',c:'#1f9d6b',on:true},{id:4,n:'Luisa T.',c:'#d98200',on:false}],feed:[],stats:null};
+  S.drivers.forEach(d=>{d.pos={...BASE};d.dist=0});QUIET=true;
+  raw.forEach((r,i)=>addOrder({nom:r[0],tel:'300555'+String(1000+i),dir:r[1],zona:r[2],items:r[3],pago:r[4],nota:''},i,Date.now()-(raw.length-i)*240000));QUIET=false;
+}
+function addOrder(d,i,when){
+  const z=ZONAS[d.zona],j=i==null?[(Math.random()-.5)*.02,(Math.random()-.5)*.02]:[((i*37%11)-5)*.0022,((i*53%11)-5)*.0022];
+  const o={id:S.next++,...d,lat:z[0]+j[0],lng:z[1]+j[1],estado:'nuevo',drv:null,seq:null,eta:null,creado:when||Date.now(),fin:null,motivo:null,recibe:null,rating:null,msgs:[]};
+  o.total=Object.entries(o.items).reduce((s,[k,q])=>s+PRODS.find(p=>p.id===k).p*q,0);
+  S.orders.push(o);
+  msg(o,`¡Hola ${o.nom.split(' ')[0]}! 🍰 Recibimos tu pedido #${o.id}: ${itemsTxt(o)}. Total: ${money(o.total)} (${o.pago.toLowerCase()}). Te avisamos cuando salga a ruta.`,o.creado);
+  return o;
+}
+const itemsTxt=o=>Object.entries(o.items).map(([k,q])=>q+' '+PRODS.find(p=>p.id===k).n).join(', ');
+const msg=(o,t,when)=>{o.msgs.push({t,w:when||Date.now()});notif(o,t)};
+function notif(o,t){if(QUIET)return;const e=document.createElement('div'),c=$('notifs');e.className='ntf';e.innerHTML=`<b>WhatsApp → ${esc(o.nom)}</b>${esc(t.length>120?t.slice(0,120)+'…':t)}`;c.appendChild(e);while(c.children.length>3)c.firstChild.remove();setTimeout(()=>e.remove(),4500)}
+const drv=id=>S.drivers.find(d=>d.id===id);
+const log=t=>S.feed.unshift({t,w:Date.now()});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!S||!S.orders)seed()}
+function resetDemo(){LIVE=false;seed();ui.cliente=null;ui.panel=null;render();toast('Demo reiniciada')}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2600)}
+
+// ---------- navegación ----------
+function go(t){ui.tab=t;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  if(t==='rutas')setTimeout(drawMap,60);window.scrollTo(0,0)}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+
+// ---------- 1. pedidos ----------
+function initForm(){
+  $('f-zona').innerHTML=Object.keys(ZONAS).map(z=>`<option>${z}</option>`).join('');
+  $('f-prods').innerHTML=PRODS.map(p=>`<div class="row" style="gap:6px"><input type="number" min="0" value="0" id="q-${p.id}" style="flex:0 0 64px"><span style="font-size:13px;font-weight:600">${p.n} <span class="muted">${money(p.p)}</span></span></div>`).join('');
+}
+function ejemploMsg(){$('wmsg').value='Hola buenas tardes! quiero pedir 2 tres leches y 1 caja surtida 🙏\nNombre: Juliana Pérez\nDirección: Calle 80 # 112-45 torre 3 apto 502\nEngativá\nCel 311 456 7890\nPago por nequi'}
+function interpretar(){
+  const t=$('wmsg').value;if(!t.trim())return toast('Pega primero un mensaje');
+  const g=re=>{const m=t.match(re);return m?m[1].trim():''},n=norm(t);
+  $('f-nom').value=g(/(?:nombre|a nombre de|soy)\s*:?\s*([^\n,]+)/i);
+  $('f-dir').value=g(/(?:^|\n)\s*(?:direcci[oó]n|dir)\.?\s*:?\s*([^\n]+)/i)||g(/((?:calle|cll|cl|cra|carrera|kr|av|avenida|diagonal|transversal)\.?\s+\d[^\n,]*)/i);
+  $('f-tel').value=g(/(3\d{2}[\s-]?\d{3}[\s-]?\d{4})/).replace(/\D/g,'');
+  const z=Object.keys(ZONAS).find(z=>n.includes(norm(z)));if(z)$('f-zona').value=z;
+  PRODS.forEach(p=>{const m=n.match(new RegExp('(\\d+)\\s*(?:x\\s*)?(?:postres?\\s+)?(?:de\\s+)?'+p.k));$('q-'+p.id).value=m?+m[1]:(n.includes(p.k)?1:0)});
+  $('f-pago').value=/efectivo/.test(n)?'Efectivo':'Transferencia';
+  toast('Mensaje interpretado: revisa y guarda');
+}
+function crearPedido(){
+  const items={};PRODS.forEach(p=>{const q=+$('q-'+p.id).value;if(q>0)items[p.id]=q});
+  const d={nom:$('f-nom').value.trim(),tel:$('f-tel').value.replace(/\D/g,''),dir:$('f-dir').value.trim(),zona:$('f-zona').value,items,pago:$('f-pago').value,nota:$('f-nota').value.trim()};
+  if(!d.nom||!d.dir)return toast('Faltan datos obligatorios: cliente y dirección');
+  if(d.tel.length!==10)return toast('El celular debe tener 10 dígitos');
+  if(!Object.keys(items).length)return toast('Agrega al menos un producto');
+  const o=addOrder(d);ui.cliente=o.id;log(`Nuevo pedido #${o.id} de ${o.nom} (${o.zona})`);
+  ['f-nom','f-tel','f-dir','f-nota','wmsg'].forEach(i=>$(i).value='');PRODS.forEach(p=>$('q-'+p.id).value=0);
+  render();toast(`Pedido #${o.id} guardado y confirmado al cliente`);
+}
+function pedidoEntrante(){const N=['Tatiana','Ricardo','Lina','Óscar','Manuela','Esteban','Karen','Julio'],A=['G.','R.','M.','S.','C.'],zs=Object.keys(ZONAS),p=PRODS[rnd(0,PRODS.length-1)];
+  const o=addOrder({nom:N[rnd(0,7)]+' '+A[rnd(0,4)],tel:'301555'+rnd(1000,9999),dir:`Cll ${rnd(1,170)} # ${rnd(1,120)}-${rnd(1,99)}`,zona:zs[rnd(0,zs.length-1)],items:{[p.id]:rnd(1,3)},pago:Math.random()<.6?'Transferencia':'Efectivo',nota:''});
+  log(`Nuevo pedido #${o.id} de ${o.nom} (${o.zona})`);render();toast(`📲 Entró el pedido #${o.id} por WhatsApp`)}
+function reprogramar(id){const o=S.orders.find(o=>o.id===id);Object.assign(o,{estado:'nuevo',drv:null,seq:null,eta:null,fin:null});
+  msg(o,`Tu pedido #${o.id} fue reprogramado 💗 Te avisamos apenas salga de nuevo a ruta.`);log(`Pedido #${o.id} reprogramado`);render();toast('Pedido listo para volver a enrutar')}
+function rPedidos(){
+  const f=$('filtro').value;
+  $('tb-ped').innerHTML=S.orders.filter(o=>!f||o.estado===f).slice().reverse().map(o=>`<tr><td><b>${o.id}</b></td><td>${esc(o.nom)}<div class="muted">${esc(o.dir)}</div><div class="muted">${esc(itemsTxt(o))}</div></td><td>${o.zona}</td><td>${money(o.total)}<div class="muted">${o.pago}</div></td><td><span class="chip c-${o.estado}">${EST[o.estado]}</span>${o.drv?`<div class="muted">${drv(o.drv).n}</div>`:''}${o.motivo?`<div class="muted">${o.motivo}</div>`:''}</td><td>${hora(o.fin||o.eta)}</td><td>${o.estado==='novedad'?`<button class="btn sm warn" onclick="reprogramar(${o.id})">Reprogramar</button>`:`<button class="btn sm sec" onclick="ui.cliente=${o.id};rCliente();go('cliente')">Ver</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">Sin pedidos en este estado.</td></tr>';
+}
+
+// ---------- 2. rutas ----------
+function km(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))*1.4}
+const tourKm=p=>p.length?[BASE,...p].reduce((s,x,i,t)=>s+km(x,t[(i+1)%t.length]),0):0;
+function mejorRuta(pts){
+  let rem=pts.slice(),cur=BASE,t=[BASE];
+  while(rem.length){let bi=0,bd=1e9;rem.forEach((p,i)=>{const d=km(cur,p);if(d<bd){bd=d;bi=i}});cur=rem.splice(bi,1)[0];t.push(cur)}
+  let imp=true,guard=0;
+  while(imp&&guard++<200){imp=false;
+    for(let i=1;i<t.length-1;i++)for(let j=i+1;j<t.length;j++){
+      const a=t[i-1],b=t[i],c=t[j],d=t[(j+1)%t.length];
+      if(km(a,b)+km(c,d)>km(a,c)+km(b,d)+1e-6){t=t.slice(0,i).concat(t.slice(i,j+1).reverse(),t.slice(j+1));imp=true}
+    }}
+  return t.slice(1);
+}
+function sectores(pts,k){
+  const a=pts.map(p=>({p,a:Math.atan2(p.lat-BASE.lat,p.lng-BASE.lng)})).sort((x,y)=>x.a-y.a);
+  let gi=0,gm=-1;a.forEach((x,i)=>{const nx=a[(i+1)%a.length],g=i===a.length-1?nx.a+2*Math.PI-x.a:nx.a-x.a;if(g>gm){gm=g;gi=i}});
+  const ord=a.slice(gi+1).concat(a.slice(0,gi+1)).map(x=>x.p),out=[],sz=Math.ceil(ord.length/k);
+  for(let i=0;i<k;i++)out.push(ord.slice(i*sz,(i+1)*sz));return out;
+}
+const durMin=(k,n)=>k/VEL*60+n*SERV;
+function optimizar(silent){
+  const pend=S.orders.filter(o=>o.estado==='nuevo'||o.estado==='asignado'),act=S.drivers.filter(d=>d.on);
+  if(!act.length)return toast('Activa al menos un domiciliario');
+  if(!pend.length)return toast('No hay pedidos pendientes por enrutar');
+  const libres=act.filter(d=>!S.orders.some(o=>o.drv===d.id&&o.estado==='en_camino'));
+  const usar=(libres.length?libres:act).slice(0,pend.length),k=usar.length;
+  let optKm=0,optMin=0,now=Date.now();
+  usar.forEach(d=>{S.orders.forEach(o=>{if(o.drv===d.id&&(o.estado==='entregado'||o.estado==='novedad'))o.seq=null});d.dist=0;d.pos={...BASE}});
+  sectores(pend,k).forEach((grp,gi)=>{const d=usar[gi],r=mejorRuta(grp),kk=tourKm(r);optKm+=kk;optMin=Math.max(optMin,durMin(kk,r.length));
+    let t=now+10*60000,prev=BASE;
+    r.forEach((o,i)=>{t+=km(prev,o)/VEL*3600000;const nuevoDrv=o.drv!==d.id||o.estado==='nuevo';Object.assign(o,{drv:d.id,seq:i+1,eta:t,estado:'asignado'});
+      if(nuevoDrv)msg(o,`Tu pedido #${o.id} ya está programado 🛵 Llegada estimada: ${hora(t)}. Lo lleva ${d.n}.`);t+=SERV*60000;prev=o});
+  });
+  // línea base: reparto por orden de llegada, sin optimizar
+  const byIn=pend.slice().sort((a,b)=>a.creado-b.creado),man=Array.from({length:k},()=>[]);byIn.forEach((o,i)=>man[i%k].push(o));
+  let baseKm=0,baseMin=0;man.forEach(r=>{const kk=tourKm(r);baseKm+=kk;baseMin=Math.max(baseMin,durMin(kk,r.length))});
+  S.stats={optKm,baseKm,optMin,baseMin,n:pend.length,k};
+  log(`Rutas optimizadas: ${pend.length} pedidos en ${k} rutas (${optKm.toFixed(0)} km)`);
+  render();if(!silent)toast('Rutas listas y clientes notificados');
+}
+function ruta(id){return S.orders.filter(o=>o.drv===id&&o.seq).sort((a,b)=>a.seq-b.seq)}
+function rRutas(){
+  $('drv-chk').innerHTML=S.drivers.map(d=>`<label style="font-size:14px;color:var(--choc)"><input type="checkbox" style="width:auto" ${d.on?'checked':''} onchange="drv(${d.id}).on=this.checked;save()"> <span style="color:${d.c}">●</span> ${d.n}</label>`).join('');
+  const s=S.stats;
+  $('stats').innerHTML=s?`<div class="grid g2" style="gap:8px"><div class="kpi"><b>${s.optKm.toFixed(0)} km</b><span>Ruta optimizada</span></div><div class="kpi"><b style="color:var(--choc-l)">${s.baseKm.toFixed(0)} km</b><span>Por orden de llegada</span></div></div>
+  <div class="note" style="margin-top:8px">Ahorro estimado: ${(100*(1-s.optKm/s.baseKm)).toFixed(0)}% en kilómetros (${(s.baseKm-s.optKm).toFixed(0)} km). La ruta más larga pasa de ${fmtDur(s.baseMin)} a ${fmtDur(s.optMin)}.</div><p class="muted">Simulación con ${s.n} pedidos y ${s.k} domiciliarios; la base reparte los pedidos en el orden en que entraron al chat.</p>`:'<p class="muted">Pulsa "Optimizar rutas" para repartir los pedidos pendientes.</p>';
+  $('rutas-list').innerHTML=S.drivers.map(d=>{const r=ruta(d.id);if(!r.length)return'';return`<p style="margin:10px 0 4px"><b style="color:${d.c}">● ${d.n}</b> <span class="muted">${r.length} paradas · ${RT[d.id]&&RT[d.id].real?RT[d.id].rk.toFixed(0)+' km por vía':tourKm(r).toFixed(0)+' km'}</span></p>`+r.map(o=>`<div style="font-size:12px;padding:3px 0;border-bottom:1px solid var(--line)"><b>${o.seq}.</b> ${esc(o.nom)} · ${o.zona} <span class="chip c-${o.estado}">${EST[o.estado]}</span> <span class="muted">${hora(o.fin||o.eta)}</span></div>`).join('')}).join('')||'<p class="muted">Aún no hay rutas.</p>';
+  $('map-note').textContent=Object.values(RT).some(r=>r.real)?'Trazado por calles reales (OpenStreetMap). Los tiempos usan 22 km/h promedio; en producción se suma el tráfico en vivo.':'Distancias estimadas en línea recta con un factor de vía de 1,4 y 22 km/h promedio. En producción se usan distancias y tráfico reales.';
+  uLive();if(map||ui.tab==='rutas')drawMap();
+}
+const fmtDur=m=>Math.floor(m/60)+' h '+String(Math.round(m%60)).padStart(2,'0')+' min';
+function drawMap(){
+  if(typeof L==='undefined')return drawSvg();
+  if(!map){map=L.map('map').setView([4.71,-74.14],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:18}).addTo(map);layer=L.layerGroup().addTo(map)}
+  map.invalidateSize();layer.clearLayers();MK={};
+  const pin=(txt,c)=>L.divIcon({className:'',html:`<div class="pin" style="border-color:${c};color:${c}">${txt}</div>`,iconSize:[26,26],iconAnchor:[13,13]});
+  L.marker([BASE.lat,BASE.lng],{icon:pin('🏠','#4a2618')}).bindPopup('Punto de producción · Mosquera').addTo(layer);
+  S.orders.forEach(o=>{const c=o.drv?drv(o.drv).c:'#999';
+    L.marker([o.lat,o.lng],{icon:pin(o.estado==='entregado'?'✓':o.estado==='novedad'?'!':(o.seq||'·'),c)}).bindPopup(`<b>#${o.id} ${esc(o.nom)}</b><br>${esc(o.dir)}, ${o.zona}<br>${EST[o.estado]} · ${hora(o.fin||o.eta)}`).addTo(layer)});
+  S.drivers.forEach(d=>{const r=ruta(d.id);if(!r.length)return;
+    L.polyline(geoDe(d),{color:d.c,weight:4,opacity:.75}).addTo(layer);
+    MK[d.id]=L.marker([d.pos.lat,d.pos.lng],{icon:pin('🛵',d.c),zIndexOffset:900}).bindPopup(d.n).addTo(layer)});
+}
+
+// mapa esquemático de respaldo cuando no hay internet
+function drawSvg(){
+  const W=800,H=520,x=g=>(g+74.38)/.37*W,y=l=>(4.94-l)/.39*H;
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;background:#fdf1f6;border-radius:16px">`;
+  Object.entries(ZONAS).forEach(([z,c])=>s+=`<text x="${x(c[1])}" y="${y(c[0])-16}" text-anchor="middle" font-size="11" fill="#b89aa6" font-weight="700">${z}</text>`);
+  S.drivers.forEach(d=>{const r=ruta(d.id);if(r.length)s+=`<polyline points="${geoDe(d).map(g=>x(g[1]).toFixed(0)+','+y(g[0]).toFixed(0)).join(' ')}" fill="none" stroke="${d.c}" stroke-width="3" opacity=".7"/>`});
+  S.orders.forEach(o=>{const c=o.drv?drv(o.drv).c:'#999';s+=`<circle cx="${x(o.lng)}" cy="${y(o.lat)}" r="11" fill="#fff" stroke="${c}" stroke-width="3"><title>#${o.id} ${esc(o.nom)} · ${EST[o.estado]}</title></circle><text x="${x(o.lng)}" y="${y(o.lat)+4}" text-anchor="middle" font-size="11" font-weight="800" fill="${c}">${o.estado==='entregado'?'✓':o.estado==='novedad'?'!':(o.seq||'·')}</text>`});
+  s+=`<text x="${x(BASE.lng)}" y="${y(BASE.lat)+7}" text-anchor="middle" font-size="22">🏠</text>`;
+  S.drivers.forEach(d=>{if(ruta(d.id).length)s+=`<text x="${x(d.pos.lng)+12}" y="${y(d.pos.lat)-8}" font-size="18">🛵</text>`});
+  $('map').innerHTML=s+'</svg>';
+}
+
+// ---------- trazado por vías y operación en vivo ----------
+const rkey=d=>ruta(d.id).map(o=>o.id).join();
+const hv=(a,b)=>km({lat:a[0],lng:a[1]},{lat:b[0],lng:b[1]})/1.4;
+const geoDe=d=>RT[d.id]?RT[d.id].geo:[BASE,...ruta(d.id),BASE].map(p=>[p.lat,p.lng]);
+async function loadGeo(d){
+  const r=ruta(d.id),key=rkey(d);
+  if(!r.length){delete RT[d.id];return}
+  if(RT[d.id]&&RT[d.id].key===key)return;
+  const pts=[BASE,...r,BASE];
+  const set=(geo,frac,rk)=>{const cum=[0];for(let i=1;i<geo.length;i++)cum.push(cum[i-1]+hv(geo[i-1],geo[i]));
+    const total=cum[cum.length-1],at={},old=RT[d.id];r.forEach((o,i)=>at[o.id]=frac?frac[i]*total:cum[i+1]);
+    if(old&&old.key===key&&old.total)d.dist=(d.dist||0)/old.total*total;
+    RT[d.id]={key,geo,cum,at,total,real:!!frac,rk}};
+  set(pts.map(p=>[p.lat,p.lng]));
+  try{const c=new AbortController();setTimeout(()=>c.abort(),8000);
+    const j=await(await fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.lng.toFixed(5)+','+p.lat.toFixed(5)).join(';')+'?overview=full&geometries=geojson',{signal:c.signal})).json();
+    if(j.code==='Ok'&&S.drivers.includes(d)&&rkey(d)===key){const R=j.routes[0];let s=0;
+      set(R.geometry.coordinates.map(c=>[c[1],c[0]]),R.legs.slice(0,-1).map(l=>(s+=l.distance)/R.distance),R.distance/1000);
+      d.pos=posAt(RT[d.id],d.dist||0);rRutas()}
+  }catch(e){}
+}
+function posAt(rt,x){x=Math.max(0,Math.min(x,rt.total));let i=1;while(i<rt.cum.length-1&&rt.cum[i]<x)i++;
+  const a=rt.geo[i-1],b=rt.geo[i],s=rt.cum[i]-rt.cum[i-1],f=s?(x-rt.cum[i-1])/s:0;return{lat:a[0]+(b[0]-a[0])*f,lng:a[1]+(b[1]-a[1])*f}}
+const falta=o=>{const d=drv(o.drv),rt=RT[d.id];return rt&&rt.at[o.id]!=null?Math.max(0,rt.at[o.id]-(d.dist||0)):km(d.pos,o)};
+function llegar(d,o){d.pos={lat:o.lat,lng:o.lng};const rt=RT[d.id];if(rt&&rt.at[o.id]!=null)d.dist=rt.at[o.id]}
+function uLive(){$('btn-live').textContent=LIVE?'⏸ Pausar operación':'▶ Iniciar operación en vivo'}
+function toggleLive(){
+  if(LIVE){LIVE=false;uLive();return}
+  if(!S.orders.some(o=>o.estado==='asignado'||o.estado==='en_camino')){if(S.orders.some(o=>o.estado==='nuevo'))optimizar(true);else return toast('No hay pedidos pendientes por entregar')}
+  LIVE=true;uLive();toast('Operación en vivo: sigue las motos en el mapa');
+}
+function cerrarAuto(o,inst){
+  const d=drv(o.drv),com=['Llegó frío y perfecto, gracias','Muy puntual','Delicioso como siempre','El domiciliario muy amable','Se demoró un poco pero rico','','',''];
+  o.fin=o.eta+rnd(-10,14)*60000;llegar(d,o);
+  if(Math.random()<.1){o.estado='novedad';o.motivo=MOTIVOS[rnd(0,MOTIVOS.length-1)];msg(o,`No pudimos entregar tu pedido #${o.id} (${o.motivo.toLowerCase()}). Escríbenos y lo reprogramamos hoy mismo 💗`,o.fin);log(`NOVEDAD pedido #${o.id}: ${o.motivo} — ${d.n}`);return}
+  o.estado='entregado';o.recibe=o.nom;msg(o,`Pedido #${o.id} entregado ✅ ¡Que lo disfrutes! ¿Nos regalas 30 segundos para calificar el servicio? ⭐`,o.fin);log(`${d.n} entregó el pedido #${o.id} (${o.zona})`);
+  if(Math.random()>=.8)return;
+  const calif=()=>{if(ord(o.id)!==o||o.estado!=='entregado'||o.rating)return;const tarde=o.fin>o.eta+TOL*60000;o.rating={s:tarde?rnd(2,4):rnd(4,5),p:rnd(4,5),d:rnd(4,5),c:com[rnd(0,com.length-1)],w:o.fin+300000};if(!inst){log(`⭐ ${o.nom} calificó el pedido #${o.id}: servicio ${o.rating.s}/5`);render()}};
+  inst?calif():setTimeout(calif,3500);
+}
+function tick(){
+  const f=+$('vel').value;let moved=false,change=false,act=0;
+  S.drivers.forEach(d=>{const rt=RT[d.id],r=ruta(d.id);if(!rt||!r.length)return;
+    const nx=r.find(o=>o.estado==='asignado'||o.estado==='en_camino');
+    if(nx&&nx.estado==='asignado'&&LIVE){enCamino(nx.id,true);change=true}
+    const tg=nx?(nx.estado==='en_camino'?rt.at[nx.id]:null):(LIVE?rt.total:null);
+    if(tg==null)return;
+    d.dist=d.dist||0;
+    if(d.dist<tg-1e-6){d.dist=Math.min(tg,d.dist+VEL*f*.1/3600);d.pos=posAt(rt,d.dist);moved=true;act++}
+    else if(nx&&LIVE){act++;rt.wait=(rt.wait??10)-1;if(rt.wait<=0){delete rt.wait;cerrarAuto(nx);change=true}}
+  });
+  if(change)render();
+  else if(moved){
+    if(ui.tab==='rutas'){if(map)S.drivers.forEach(d=>MK[d.id]&&MK[d.id].setLatLng([d.pos.lat,d.pos.lng]));else if(typeof L==='undefined')drawSvg()}
+    const o=ord(ui.cliente),e=$('cli-dist');if(e&&o&&o.estado==='en_camino')e.textContent=falta(o).toFixed(1);
+  }
+  if(LIVE&&!act&&!change){LIVE=false;render();toast('Operación del día terminada ✅')}
+}
+function leerFoto(file){return new Promise(res=>{if(!file)return res(null);const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,360/img.width);c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.6))};
+  img.onerror=()=>res(null);img.src=u})}
+
+// ---------- 3. domiciliario ----------
+function rDriver(){
+  const conRuta=S.drivers.filter(d=>ruta(d.id).length);
+  if(!conRuta.some(d=>d.id===ui.driver)&&conRuta.length)ui.driver=conRuta[0].id;
+  const d=drv(ui.driver),r=ruta(d.id),hechas=r.filter(o=>o.estado==='entregado'||o.estado==='novedad').length;
+  $('drv-bar').innerHTML=`<div class="row"><span>🛵 Mi ruta</span><select style="flex:0 0 150px;padding:4px" onchange="ui.driver=+this.value;ui.panel=null;rDriver()">${S.drivers.map(x=>`<option value="${x.id}" ${x.id===d.id?'selected':''}>${x.n}</option>`).join('')}</select></div><div style="font-size:12px;font-weight:600">${hechas} de ${r.length} paradas completadas</div>`;
+  const cur=r.find(o=>o.estado==='asignado'||o.estado==='en_camino');
+  let h='';
+  if(!r.length)h='<p class="muted">Sin ruta asignada. El coordinador debe optimizar las rutas primero.</p><button class="btn" onclick="go(\'rutas\')">Ir a rutas</button>';
+  else if(!cur)h='<div class="note">¡Ruta terminada! 🎉 Regresa al punto de producción.</div>';
+  r.forEach(o=>{
+    if(o!==cur){h+=`<div class="stop" style="opacity:${o.estado==='asignado'?1:.6}"><span class="seq">${o.seq}</span><b>${esc(o.nom)}</b> · ${o.zona} <span class="chip c-${o.estado}">${EST[o.estado]}</span></div>`;return}
+    const p=ui.panel;
+    h+=`<div class="stop cur"><span class="seq" style="background:var(--pink)">${o.seq}</span><b>${esc(o.nom)}</b> <span class="chip c-${o.estado}">${EST[o.estado]}</span>
+    <div style="margin:6px 0">📍 ${esc(o.dir)}, ${o.zona}${o.nota?'<br>📝 '+esc(o.nota):''}<br>🍰 ${esc(itemsTxt(o))}<br>${o.pago==='Efectivo'?'💵 <b>Cobrar '+money(o.total)+'</b>':'✅ Pagado por transferencia'}<br>⏰ Llegada estimada ${hora(o.eta)}</div>
+    <div class="row"><a class="btn sm sec" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}">Navegar</a><a class="btn sm sec" href="tel:+57${esc(o.tel)}">Llamar</a></div>
+    <div style="margin-top:8px">${o.estado==='asignado'?`<button class="btn" style="width:100%" onclick="enCamino(${o.id})">Voy en camino</button>`:
+      p==='ok'?`<label>¿Quién recibe?</label><input id="rec" value="${esc(o.nom)}"><label>Foto de evidencia (opcional)</label><input type="file" id="foto" accept="image/*" capture="environment"><div class="row" style="margin-top:6px"><button class="btn sm sec" onclick="ui.panel=null;rDriver()">Cancelar</button><button class="btn sm ok" onclick="entregar(${o.id})">Confirmar entrega</button></div>`:
+      p==='nov'?`<label>Motivo de la novedad</label><select id="mot">${MOTIVOS.map(m=>`<option>${m}</option>`).join('')}</select><div class="row" style="margin-top:6px"><button class="btn sm sec" onclick="ui.panel=null;rDriver()">Cancelar</button><button class="btn sm warn" onclick="novedad(${o.id})">Reportar</button></div>`:
+      `<div class="row"><button class="btn ok" onclick="ui.panel='ok';rDriver()">Entregado</button><button class="btn warn" onclick="ui.panel='nov';rDriver()">Novedad</button></div>`}</div></div>`;
+  });
+  $('drv-body').innerHTML=h;
+  $('feed').innerHTML=S.feed.slice(0,14).map(f=>`<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:13px"><span class="muted">${hora(f.w)}</span> ${esc(f.t)}</div>`).join('')||'<p class="muted">Aquí aparece cada acción de los domiciliarios en tiempo real.</p>';
+}
+const ord=id=>S.orders.find(o=>o.id===id);
+function enCamino(id,auto){const o=ord(id),d=drv(o.drv);o.estado='en_camino';
+  msg(o,`¡${d.n} va en camino con tu pedido! 🛵💨 Llega aproximadamente a las ${hora(o.eta)}. Ten a la mano ${o.pago==='Efectivo'?money(o.total)+' en efectivo':'tu comprobante de pago'}.`);
+  log(`${d.n} va en camino al pedido #${o.id} (${o.zona})`);if(auto)return;ui.cliente=id;render();toast('Cliente notificado: va en camino')}
+async function entregar(id){const o=ord(id),d=drv(o.drv),rec=$('rec').value.trim()||o.nom,foto=await leerFoto($('foto').files[0]);
+  Object.assign(o,{estado:'entregado',fin:Date.now(),recibe:rec,foto});llegar(d,o);ui.panel=null;
+  msg(o,`Pedido #${o.id} entregado ✅ Recibió: ${o.recibe}. ¡Que lo disfrutes! ¿Nos regalas 30 segundos para calificar el servicio? ⭐`);
+  log(`${d.n} entregó el pedido #${o.id}${foto?' con foto de evidencia':''}`);ui.cliente=id;render();toast('Entrega registrada')}
+function novedad(id){const o=ord(id),d=drv(o.drv);Object.assign(o,{estado:'novedad',fin:Date.now(),motivo:$('mot').value});llegar(d,o);ui.panel=null;
+  msg(o,`No pudimos entregar tu pedido #${o.id} (${o.motivo.toLowerCase()}). Escríbenos y lo reprogramamos hoy mismo 💗`);
+  log(`NOVEDAD pedido #${o.id}: ${o.motivo} — ${d.n}`);ui.cliente=id;render();toast('Novedad reportada al coordinador')}
+
+// ---------- 4. cliente ----------
+function rCliente(){
+  if(!ord(ui.cliente))ui.cliente=S.orders[S.orders.length-1].id;
+  const o=ord(ui.cliente);
+  $('cli-sel').innerHTML=S.orders.map(x=>`<option value="${x.id}" ${x.id===o.id?'selected':''}>#${x.id} · ${esc(x.nom)} · ${EST[x.estado]}</option>`).join('');
+  $('chat').innerHTML=`<div class="bub me">${esc('Hola! quiero pedir '+itemsTxt(o)+' para '+o.zona)}<time>${hora(o.creado-60000)}</time></div>`+o.msgs.map(m=>`<div class="bub">${esc(m.t)}<time>${hora(m.w)}</time></div>`).join('')+(o.rating?`<div class="bub me">Servicio ${'⭐'.repeat(o.rating.s)}<br>Producto ${'⭐'.repeat(o.rating.p)}${o.rating.c?'<br>'+esc(o.rating.c):''}<time>${hora(o.rating.w)}</time></div><div class="bub">¡Gracias por tu calificación! 💗<time>${hora(o.rating.w)}</time></div>`:'');
+  $('chat').scrollTop=1e6;
+  const paso=o.estado==='novedad'?-1:['nuevo','asignado','en_camino','entregado'].indexOf(o.estado);
+  $('track').innerHTML=`<h3>Seguimiento del pedido #${o.id}</h3><div class="track">${['Recibido','Programado','En camino','Entregado'].map((t,i)=>`<div class="${i<=paso?'done':''}">${t}</div>`).join('')}</div>`+
+    (o.estado==='novedad'?`<div class="note">Novedad: ${o.motivo}. Pendiente de reprogramar.</div>`:`<p>${o.drv?'Domiciliario: <b>'+drv(o.drv).n+'</b> · ':''}${o.estado==='entregado'?'Entregado a las <b>'+hora(o.fin)+'</b>':o.eta?'Llegada estimada <b>'+hora(o.eta)+'</b>':'Aún sin ruta asignada'}</p>`)+
+    (o.estado==='en_camino'?`<p><span class="live"></span>El domiciliario está a <b id="cli-dist">${falta(o).toFixed(1)}</b> km de tu dirección.</p>`:'')+
+    (o.estado==='entregado'?`<p class="muted">Recibió: ${esc(o.recibe)}</p>${o.foto?`<img src="${o.foto}" alt="Evidencia de entrega" style="max-width:180px;border-radius:10px">`:''}`:'');
+  const st=(k,v)=>`<div class="stars" data-k="${k}">${[1,2,3,4,5].map(i=>`<span class="${i<=v?'on':''}" onclick="setStar('${k}',${i})">★</span>`).join('')}</div>`;
+  $('rate').innerHTML='<h3>Calificación</h3>'+(o.rating?`<p>Servicio: <b>${o.rating.s}/5</b> · Producto: <b>${o.rating.p}/5</b> · Domiciliario: <b>${o.rating.d}/5</b></p><p class="muted">${esc(o.rating.c||'Sin comentario')}</p>`:
+    o.estado!=='entregado'?'<p class="muted">El cliente podrá calificar cuando el pedido esté entregado.</p>':
+    `<label>Servicio y puntualidad</label>${st('s',tmp.s)}<label>Producto</label>${st('p',tmp.p)}<label>Domiciliario</label>${st('d',tmp.d)}<label>Comentario (opcional)</label><input id="rc"><p><button class="btn" onclick="calificar(${o.id})">Enviar calificación</button></p>`);
+}
+const tmp={s:5,p:5,d:5};
+function setStar(k,v){tmp[k]=v;document.querySelectorAll(`.stars[data-k=${k}] span`).forEach((e,i)=>e.classList.toggle('on',i<v))}
+function calificar(id){const o=ord(id);o.rating={...tmp,c:$('rc').value.trim(),w:Date.now()};log(`Pedido #${o.id} calificado: servicio ${tmp.s}/5, producto ${tmp.p}/5`);render();toast('¡Gracias por calificar!')}
+function abrirWa(){const n=$('wa-num').value.replace(/\D/g,''),o=ord(ui.cliente);if(n.length!==10)return toast('Escribe un celular de 10 dígitos');
+  window.open('https://wa.me/57'+n+'?text='+encodeURIComponent(o.msgs[o.msgs.length-1].t),'_blank','noopener')}
+
+// ---------- 5. indicadores ----------
+function simularDia(){
+  LIVE=false;if(S.orders.some(o=>o.estado==='nuevo'))optimizar(true);
+  const pend=S.orders.filter(o=>o.estado==='asignado'||o.estado==='en_camino').sort((a,b)=>a.seq-b.seq);
+  if(!pend.length)return toast('No hay pedidos pendientes por simular');
+  QUIET=true;pend.forEach(o=>cerrarAuto(o,true));QUIET=false;
+  log(`Día simulado: ${pend.length} pedidos cerrados`);render();toast('Día simulado: revisa el tablero');
+}
+function rKpi(){
+  const O=S.orders,ent=O.filter(o=>o.estado==='entregado'),nov=O.filter(o=>o.estado==='novedad'),cer=ent.length+nov.length;
+  const aT=o=>o.fin<=o.eta+TOL*60000,at=ent.filter(aT).length,rt=O.filter(o=>o.rating),avg=k=>rt.length?(rt.reduce((s,o)=>s+o.rating[k],0)/rt.length).toFixed(1):'—',pct=(a,b)=>b?Math.round(100*a/b)+'%':'—';
+  const K=[[O.length,'Pedidos del día'],[ent.length,'Entregados'],[pct(at,ent.length),`Entregas a tiempo (±${TOL} min)`],[pct(nov.length,cer),'Novedades / devoluciones'],[avg('s'),'Calificación servicio'],[avg('p'),'Calificación producto'],[S.stats?(S.stats.baseKm-S.stats.optKm).toFixed(0)+' km':'—','Km ahorrados vs manual'],[money(ent.reduce((s,o)=>s+o.total,0)),'Ventas entregadas']];
+  $('kpis').innerHTML=K.map(k=>`<div class="card kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  const zc={};O.forEach(o=>zc[o.zona]=(zc[o.zona]||0)+1);const mx=Math.max(...Object.values(zc));
+  $('k-zona').innerHTML=Object.entries(zc).sort((a,b)=>b[1]-a[1]).map(([z,n])=>`<div class="bar-row"><span class="lb">${z}</span><div class="bg"><div class="fill" style="width:${100*n/mx}%"></div></div><b>${n}</b></div>`).join('');
+  $('k-drv').innerHTML=S.drivers.map(d=>{const e=ent.filter(o=>o.drv===d.id),n=nov.filter(o=>o.drv===d.id).length,r=e.filter(o=>o.rating);return e.length+n?`<tr><td><span style="color:${d.c}">●</span> ${d.n}</td><td>${e.length}</td><td>${pct(e.filter(aT).length,e.length)}</td><td>${n}</td><td>${r.length?(r.reduce((s,o)=>s+o.rating.d,0)/r.length).toFixed(1)+' ⭐':'—'}</td></tr>`:''}).join('')||'<tr><td colspan="5" class="muted">Aún no hay entregas cerradas.</td></tr>';
+  const mc={};nov.forEach(o=>mc[o.motivo]=(mc[o.motivo]||0)+1);
+  $('k-nov').innerHTML=Object.entries(mc).map(([m,n])=>`<div class="bar-row"><span class="lb" style="width:190px">${m}</span><div class="bg"><div class="fill" style="width:${100*n/nov.length}%;background:var(--warn)"></div></div><b>${n}</b></div>`).join('')||'<p class="muted">Sin novedades registradas.</p>';
+  $('k-com').innerHTML=rt.filter(o=>o.rating.c).slice(-6).reverse().map(o=>`<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:13px">"${esc(o.rating.c)}" <span class="muted">— ${esc(o.nom)}, ${o.zona} · ${o.rating.s}⭐</span></div>`).join('')||'<p class="muted">Aún no hay comentarios.</p>';
+}
+
+function render(){S.drivers.forEach(loadGeo);save();rPedidos();rRutas();rDriver();rCliente();rKpi()}
+function reloj(){const n=new Date();$('clock').innerHTML=(LIVE?'<span class="live"></span>EN VIVO · ':'')+'Operación de hoy · '+n.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'})+' · '+hora(n)}
+load();initForm();$('cand').textContent=CANDIDATO;render();go('propuesta');reloj();setInterval(reloj,1000);setInterval(tick,100);
+</script>
+</body>
+</html>
